@@ -1,10 +1,48 @@
+# Byte-compiled files and C extensions
 __pycache__/
+*.py[cod]
+*.so
+
+# Packaging
+build/
 dist/
+*.egg-info/
+*.egg
+.eggs/
+wheels/
+
+# Virtual environments
+.venv/
+venv*
+env/
+ENV/
+.env
+
+# pdm: pdm.lock is committed; the interpreter choice and build output are local
+.pdm-python
+.pdm.toml
+.pdm-build/
+__pypackages__/
+
+# Tests, coverage and type checkers
 .pytest_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.pytype/
+
+# Editors and operating systems
 .idea/
 .vscode/
-*.egg-info/
+.DS_Store
+
+# Kept from the original
 .gitattributes
 test_env
-build/
-venv*

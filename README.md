@@ -16,57 +16,64 @@ This project is only tested on Linux machines.
 
 
 ## Getting started
-Make sure you have fuse installed:
+tffsmount needs Python 3.9.2 or later and FUSE. The `fusepy` bindings load
+libfuse **2**; libfuse 3 alone is not enough:
 ```shell
-sudo apt install fuse
+sudo apt install libfuse2t64   # libfuse2 on releases before Ubuntu 24.04
 ```
-Set up your Python virtual environment and activate it:
+libfuse 2 also needs a `fusermount` on your `PATH`. The `fuse3` package provides
+one; older releases ship it in the `fuse` package.
+
+Install tffsmount from PyPI in a virtual environment:
 ```shell
 python3 -m venv venv
 source ./venv/bin/activate
+pip install tffsmount
 ```
-Install tffsmount:
-```shell
-pip install .
-```
+To install from source instead, run `pip install .` in a clone of this repository.
 
 ## Usage
-General use of the module is as follows:
 ```shell
-~ python -m tffsmount -h
-usage: tffsmount [-h] [-o OFFSET] image mount_point
+~ tffsmount -h
+usage: tffsmount [-h] [-o OFFSET] [-k KEYS] image mount_point
 
 positional arguments:
-  image                 Path to image containing tffs file system
-  mount_point           Path to mount point
+  image                Path to image containing tffs file system
+  mount_point          Path to mount point
 
 options:
-  -h, --help            show this help message and exit
-  -o OFFSET, --offset OFFSET
-                        Offset of tffs partition in image
+  -h, --help           show this help message and exit
+  -o, --offset OFFSET  Offset of tffs partition in image
+  -k, --keys KEYS      Path to a JSON file holding one object that maps each
+                       fscrypt key descriptor (8 bytes) to its master key (up
+                       to 64 bytes), both as hex strings, e.g.
+                       {"a1b2c3d4e5f60708": "00112233..."}.
 ```
 
-Note that the offset and page size can be entered in decimal, octal, binary, or hexadecimal format. For example, we can mount an image with a tffs filesystem at offset 0x1000 with:
+The offset can be given in decimal, octal, binary or hexadecimal and does not
+need to be page-aligned. For example, to mount a tffs filesystem at offset
+0x1000 in an image:
 ```shell
-python3 -m tffsmount -o 0x1000 /image /mountpoint
+tffsmount -o 0x1000 /image /mountpoint
 ```
-Using the option `-o 4096` would give the same result.
+`-o 4096` gives the same result.
 
-If mounting succeeds you will see the log message `"Mounting image /image on mount point /mountpoint"` appear and the process will hang. Navigate to the given mount point with another terminal session or a file browser to access the file system.
-
-Unmounting can be done from the terminal with:
+tffsmount logs `Mounting image /image on mount point /mountpoint` and then stays
+in the foreground while the filesystem is mounted. Browse the mount point from
+another terminal or a file browser, and unmount it with:
 ```shell
-sudo umount /mountpoint
+fusermount -u /mountpoint
 ```
-The logs will show show that the image was successfully unmounted and tffsmount will exit.
+tffsmount then logs that the image was unmounted and exits.
 
 ## Contributing and Testing
-If you want develop the tool and run tests, first fork the repository. Contributions can be submitted as a merge request.
+If you want to develop the tool and run tests, first fork the repository. Contributions can be submitted as a merge request.
 
-To get started clone the forked repository and create a virtual environment. Install the test dependencies.
+To get started clone the forked repository and install it with the test dependencies. The project is managed with [pdm](https://pdm-project.org), which creates the virtual environment and installs the versions pinned in `pdm.lock`:
 ```shell
-pip install .[test]
+pdm install -G test
 ```
+Without pdm, `pip install .[test]` in a virtual environment of your own works as well.
 
 The folder **tests** contains functional tests to test the parser against known input data.
 To run these tests you need a file system image and an accompanying tar archive.
@@ -79,5 +86,15 @@ The script will create the desired files and directories which you will then nee
 
 To run the tests in this repo navigate to the main directory of the repo and run:
 ```shell
-pytest
+pdm run pytest
+```
+or plain `pytest` inside the virtual environment.
+
+### Regenerating the parser
+`tffsmount/parser.py` is generated from `tffsmount/parser.ksy` and must not be
+edited by hand. After changing the `.ksy`, rebuild it with
+[kaitai-struct-compiler](https://kaitai.io/) 0.11, the version matching the
+`kaitaistruct` runtime:
+```shell
+cd tffsmount && ksc --target python --outdir . parser.ksy
 ```
